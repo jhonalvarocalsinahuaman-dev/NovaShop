@@ -1,0 +1,349 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>NovaShop</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:Arial,sans-serif;background:#f4f4f4;color:#222}
+header{background:#ff7900;color:white;padding:15px;position:sticky;top:0;z-index:10}
+h1{text-align:center;margin:0 0 12px}
+.search{width:100%;padding:13px;border:0;border-radius:10px;font-size:16px}
+nav{display:flex;gap:7px;overflow-x:auto;background:white;padding:10px}
+nav button{background:#ff7900;color:white;border:0;border-radius:9px;padding:9px;white-space:nowrap}
+main{padding:14px}
+.products{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.card,.panel{background:white;border-radius:14px;padding:12px;box-shadow:0 2px 7px #ddd}
+.pic{text-align:center;font-size:42px}
+.price{font-weight:bold;color:#e85d00;font-size:18px}
+.small{color:#666;font-size:13px}
+button{cursor:pointer}
+.buy{width:100%;padding:11px;background:#ff7900;color:white;border:0;border-radius:9px;margin-top:7px}
+input,select{width:100%;padding:11px;border:1px solid #ccc;border-radius:9px;margin:5px 0}
+.hidden{display:none}
+.center{text-align:center}
+.row{display:flex;justify-content:space-between;align-items:center;gap:8px;margin:10px 0}
+#bag{position:fixed;right:18px;bottom:18px;width:62px;height:62px;border-radius:50%;border:0;background:#ff7900;color:white;font-size:22px;z-index:20}
+.danger{background:#d33!important;color:white}
+.success{background:#159447!important;color:white}
+</style>
+</head>
+
+<body>
+
+<div class="top-menu">
+  <button onclick="showMenu()">☰</button>
+  <button onclick="showProfile()">👤</button>
+  <span onclick="showAccount()">📝 Regístrate</span>
+</div>
+<header>
+<h1>🛍️ NovaShop</h1>
+<input class="search" id="search" placeholder="🔎 Buscar productos..." oninput="renderProducts()">
+</header>
+
+<nav id="categories"></nav>
+
+<main>
+
+<section id="home">
+<h2>🔥 Productos</h2>
+<div id="products" class="products"></div>
+</section>
+
+<section id="account" class="panel hidden">
+
+<div id="registerBox">
+<h2>📝 Crear cuenta</h2>
+<input id="name" placeholder="Nombre completo">
+<input id="neighborhood" placeholder="Barrio">
+<input id="address" placeholder="Dirección">
+<input id="city" placeholder="Ciudad">
+<input id="phone" placeholder="Teléfono">
+<input id="email" placeholder="Correo electrónico">
+<input id="password" type="password" placeholder="Contraseña">
+<input id="confirmPassword" type="password" placeholder="Confirmar contraseña">
+<button class="buy" onclick="register()">🟠 Registrarme</button>
+<p class="center">¿Ya tienes cuenta?
+<button onclick="showLogin()">Iniciar sesión</button></p>
+</div>
+
+<div id="loginBox" class="hidden">
+<h2>🔐 Iniciar sesión</h2>
+<input id="loginEmail" placeholder="Correo electrónico">
+<input id="loginPassword" type="password" placeholder="Contraseña">
+<button class="buy" onclick="login()">🔐 Entrar</button>
+<p class="center">¿No tienes cuenta?
+<button onclick="showRegister()">Registrarme</button></p>
+</div>
+
+<p id="accountMessage" class="center"></p>
+</section>
+
+<section id="bagPanel" class="panel hidden">
+<h2>🛒 Mi bolsa</h2>
+<div id="bagItems"></div>
+<hr>
+<div class="row"><span>Subtotal</span><b>S/ <span id="subtotal">0.00</span></b></div>
+<div class="row"><span>🚚 Envío</span><b>S/ <span id="shipping">0.00</span></b></div>
+<div class="row"><strong>Total</strong><strong>S/ <span id="total">0.00</span></strong></div>
+<button class="buy" onclick="checkout()">✅ Comprar</button>
+</section>
+
+<section id="orders" class="panel hidden">
+<h2>📦 Mis pedidos</h2>
+<div id="orderList"></div>
+</section>
+
+</main>
+
+<button id="bag" onclick="showBag()">🛒 <small id="count">0</small></button>
+
+<script>
+
+const products=[
+
+/* VERDURAS */
+{name:"Papa Canchan",emoji:"🥔",price:2.60,unit:"kg",category:"Verduras"},
+{name:"Papa Negra",emoji:"🥔",price:2.60,unit:"kg",category:"Verduras"},
+{name:"Papa Amarilla",emoji:"🥔",price:3.50,unit:"kg",category:"Verduras"},
+{name:"Papa Peruanita",emoji:"🥔",price:3.00,unit:"kg",category:"Verduras"},
+{name:"Chuño",emoji:"🥔",price:7.00,unit:"kg",category:"Verduras"},
+{name:"Tunta",emoji:"🥔",price:8.00,unit:"kg",category:"Verduras"},
+{name:"Cebolla roja",emoji:"🧅",price:2.50,unit:"kg",category:"Verduras"},
+{name:"Cebolla china",emoji:"🌱",price:3.00,unit:"kg",category:"Verduras"},
+{name:"Ajo",emoji:"🧄",price:5.00,unit:"kg",category:"Verduras"},
+{name:"Tomate",emoji:"🍅",price:5.00,unit:"kg",category:"Verduras"},
+{name:"Zanahoria",emoji:"🥕",price:2.50,unit:"kg",category:"Verduras"},
+{name:"Choclo",emoji:"🌽",price:4.00,unit:"kg",category:"Verduras"},
+{name:"Habas",emoji:"🫘",price:4.00,unit:"kg",category:"Verduras"},
+{name:"Arvejas",emoji:"🫛",price:5.00,unit:"kg",category:"Verduras"},
+{name:"Lechuga",emoji:"🥬",price:2.00,unit:"unidad",category:"Verduras"},
+{name:"Brócoli",emoji:"🥦",price:5.00,unit:"kg",category:"Verduras"},
+{name:"Coliflor",emoji:"🥦",price:4.50,unit:"unidad",category:"Verduras"},
+{name:"Pepino",emoji:"🥒",price:3.50,unit:"kg",category:"Verduras"},
+{name:"Zapallo",emoji:"🎃",price:3.00,unit:"kg",category:"Verduras"},
+{name:"Espinaca",emoji:"🥬",price:2.50,unit:"atado",category:"Verduras"},
+{name:"Beterraga",emoji:"🫜",price:3.00,unit:"kg",category:"Verduras"},
+{name:"Rabanito",emoji:"🌱",price:2.00,unit:"atado",category:"Verduras"},
+{name:"Apio",emoji:"🌿",price:2.50,unit:"atado",category:"Verduras"},
+{name:"Pimiento",emoji:"🫑",price:6.00,unit:"kg",category:"Verduras"},
+{name:"Ají amarillo",emoji:"🌶️",price:7.00,unit:"kg",category:"Verduras"},
+{name:"Ají rocoto",emoji:"🌶️",price:8.00,unit:"kg",category:"Verduras"},
+
+/* FRUTAS */
+{name:"Manzana",emoji:"🍎",price:4.50,unit:"kg",category:"Frutas"},
+{name:"Plátano",emoji:"🍌",price:3.50,unit:"kg",category:"Frutas"},
+{name:"Naranja",emoji:"🍊",price:3.50,unit:"kg",category:"Frutas"},
+{name:"Mandarina",emoji:"🍊",price:4.00,unit:"kg",category:"Frutas"},
+{name:"Papaya",emoji:"🥭",price:5.00,unit:"kg",category:"Frutas"},
+{name:"Piña",emoji:"🍍",price:5.00,unit:"unidad",category:"Frutas"},
+{name:"Fresa",emoji:"🍓",price:9.00,unit:"kg",category:"Frutas"},
+{name:"Uva",emoji:"🍇",price:8.00,unit:"kg",category:"Frutas"},
+{name:"Pera",emoji:"🍐",price:5.00,unit:"kg",category:"Frutas"},
+{name:"Mango",emoji:"🥭",price:6.00,unit:"kg",category:"Frutas"},
+{name:"Durazno",emoji:"🍑",price:6.00,unit:"kg",category:"Frutas"},
+{name:"Sandía",emoji:"🍉",price:3.00,unit:"kg",category:"Frutas"},
+{name:"Melón",emoji:"🍈",price:4.00,unit:"kg",category:"Frutas"},
+{name:"Granadilla",emoji:"🟠",price:8.00,unit:"kg",category:"Frutas"},
+{name:"Maracuyá",emoji:"🟡",price:6.00,unit:"kg",category:"Frutas"},
+{name:"Palta",emoji:"🥑",price:8.00,unit:"kg",category:"Frutas"},
+{name:"Limón",emoji:"🍋",price:4.00,unit:"kg",category:"Frutas"},
+{name:"Coco",emoji:"🥥",price:5.00,unit:"unidad",category:"Frutas"},
+{name:"Kiwi",emoji:"🥝",price:10.00,unit:"kg",category:"Frutas"},
+{name:"Tuna",emoji:"🟣",price:5.00,unit:"kg",category:"Frutas"},
+
+/* CARNES */
+{name:"Pollo entero",emoji:"🍗",price:10.00,unit:"kg",category:"Carnes"},
+{name:"Pechuga de pollo",emoji:"🍗",price:15.00,unit:"kg",category:"Carnes"},
+{name:"Pierna de pollo",emoji:"🍗",price:12.00,unit:"kg",category:"Carnes"},
+{name:"Alas de pollo",emoji:"🍗",price:11.00,unit:"kg",category:"Carnes"},
+{name:"Carne de res",emoji:"🥩",price:18.00,unit:"kg",category:"Carnes"},
+{name:"Carne molida",emoji:"🥩",price:19.00,unit:"kg",category:"Carnes"},
+{name:"Bistec",emoji:"🥩",price:22.00,unit:"kg",category:"Carnes"},
+{name:"Hígado de res",emoji:"🥩",price:12.00,unit:"kg",category:"Carnes"},
+{name:"Corazón de res",emoji:"🥩",price:14.00,unit:"kg",category:"Carnes"},
+{name:"Carne de alpaca",emoji:"🥩",price:16.00,unit:"kg",category:"Carnes"},
+{name:"Carne de cerdo",emoji:"🥩",price:17.00,unit:"kg",category:"Carnes"},
+{name:"Chuleta de cerdo",emoji:"🥩",price:19.00,unit:"kg",category:"Carnes"},
+{name:"Carne de cordero",emoji:"🥩",price:20.00,unit:"kg",category:"Carnes"},
+{name:"Chorizo",emoji:"🌭",price:18.00,unit:"kg",category:"Carnes"},
+{name:"Salchicha",emoji:"🌭",price:12.00,unit:"kg",category:"Carnes"},
+{name:"Hot dog",emoji:"🌭",price:10.00,unit:"paquete",category:"Carnes"},
+
+/* LACTEOS */
+{name:"Leche evaporada",emoji:"🥛",price:4.20,unit:"unidad",category:"Lácteos"},
+{name:"Leche fresca",emoji:"🥛",price:5.00,unit:"litro",category:"Lácteos"},
+{name:"Yogurt natural",emoji:"🥛",price:6.00,unit:"litro",category:"Lácteos"},
+{name:"Yogurt de fresa",emoji:"🥛",price:7.00,unit:"litro",category:"Lácteos"},
+{name:"Queso fresco",emoji:"🧀",price:18.00,unit:"kg",category:"Lácteos"},
+{name:"Queso paria",emoji:"🧀",price:25.00,unit:"kg",category:"Lácteos"},
+{name:"Queso mozzarella",emoji:"🧀",price:30.00,unit:"kg",category:"Lácteos"},
+{name:"Mantequilla",emoji:"🧈",price:9.00,unit:"unidad",category:"Lácteos"},
+{name:"Crema de leche",emoji:"🥛",price:8.00,unit:"unidad",category:"Lácteos"},
+
+/* ABARROTES */
+{name:"Arroz",emoji:"🍚",price:4.00,unit:"kg",category:"Abarrotes"},
+{name:"Azúcar",emoji:"🧂",price:4.00,unit:"kg",category:"Abarrotes"},
+{name:"Sal",emoji:"🧂",price:2.00,unit:"kg",category:"Abarrotes"},
+{name:"Fideos",emoji:"🍝",price:3.50,unit:"paquete",category:"Abarrotes"},
+{name:"Lentejas",emoji:"🫘",price:5.00,unit:"kg",category:"Abarrotes"},
+{name:"Arveja seca",emoji:"🫘",price:6.00,unit:"kg",category:"Abarrotes"},
+{name:"Quinua",emoji:"🌾",price:9.00,unit:"kg",category:"Abarrotes"},
+{name:"Avena",emoji:"🌾",price:5.00,unit:"kg",category:"Abarrotes"},
+{name:"Harina",emoji:"🌾",price:4.00,unit:"kg",category:"Abarrotes"},
+{name:"Aceite vegetal",emoji:"🫗",price:8.00,unit:"litro",category:"Abarrotes"},
+{name:"Vinagre",emoji:"🫗",price:4.00,unit:"litro",category:"Abarrotes"},
+{name:"Atún",emoji:"🐟",price:6.00,unit:"lata",category:"Abarrotes"},
+{name:"Sardina",emoji:"🐟",price:5.00,unit:"lata",category:"Abarrotes"},
+{name:"Mayonesa",emoji:"🥫",price:7.00,unit:"unidad",category:"Abarrotes"},
+{name:"Kétchup",emoji:"🍅",price:6.00,unit:"unidad",category:"Abarrotes"},
+{name:"Mostaza",emoji:"🟡",price:5.00,unit:"unidad",category:"Abarrotes"},
+{name:"Caldo en cubos",emoji:"🧂",price:3.00,unit:"caja",category:"Abarrotes"},
+{name:"Café",emoji:"☕",price:10.00,unit:"paquete",category:"Abarrotes"},
+{name:"Chocolate para taza",emoji:"🍫",price:8.00,unit:"paquete",category:"Abarrotes"},
+{name:"Gelatina",emoji:"🍮",price:2.50,unit:"unidad",category:"Abarrotes"},
+{name:"Maicena",emoji:"🌾",price:4.00,unit:"paquete",category:"Abarrotes"},
+{name:"Levadura",emoji:"🥖",price:3.00,unit:"paquete",category:"Abarrotes"},
+{name:"Canela",emoji:"🟤",price:4.00,unit:"paquete",category:"Abarrotes"},
+{name:"Orégano",emoji:"🌿",price:3.00,unit:"paquete",category:"Abarrotes"},
+{name:"Comino",emoji:"🌿",price:3.00,unit:"paquete",category:"Abarrotes"}
+];
+let cart=[];
+
+function renderProducts(){
+  const box=document.getElementById("products");
+  const search=(document.getElementById("search").value||"").toLowerCase();
+
+  box.innerHTML=products
+    .filter(p=>p.name.toLowerCase().includes(search))
+    .map((p,i)=>`
+      <div class="card">
+        <div class="pic">${p.emoji}</div>
+        <b>${p.name}</b>
+        <div class="small">${p.unit}</div>
+        <div class="price">S/ ${p.price.toFixed(2)}</div>
+        <button class="buy" onclick="addToCart(${i})">🛒 Agregar</button>
+      </div>
+    `).join("");
+}
+
+function addToCart(i){
+  cart.push(products[i]);
+  document.getElementById("count").textContent=cart.length;
+}
+
+function showBag(){
+  document.getElementById("home").classList.add("hidden");
+  document.getElementById("account").classList.add("hidden");
+  document.getElementById("orders").classList.add("hidden");
+  document.getElementById("bagPanel").classList.remove("hidden");
+
+  const box=document.getElementById("bagItems");
+
+  if(!cart.length){
+    box.innerHTML="<p>🛒 Tu bolsa está vacía.</p>";
+  }else{
+    box.innerHTML=cart.map((p,i)=>`
+      <div class="row">
+        <span>${p.emoji} ${p.name}</span>
+        <b>S/ ${p.price.toFixed(2)}</b>
+      </div>
+    `).join("");
+  }
+
+  const subtotal=cart.reduce((s,p)=>s+p.price,0);
+  document.getElementById("subtotal").textContent=subtotal.toFixed(2);
+  document.getElementById("shipping").textContent=cart.length?"3.00":"0.00";
+  document.getElementById("total").textContent=
+    (subtotal+(cart.length?3:0)).toFixed(2);
+}
+
+function register(){
+  const pass=document.getElementById("password").value;
+  const confirm=document.getElementById("confirmPassword").value;
+
+  if(pass!==confirm){
+    document.getElementById("accountMessage").textContent="❌ Las contraseñas no coinciden";
+    return;
+  }
+
+  localStorage.setItem("novashopUser",document.getElementById("email").value);
+  document.getElementById("accountMessage").textContent="✅ Cuenta creada correctamente";
+}
+
+function showLogin(){
+  document.getElementById("registerBox").classList.add("hidden");
+  document.getElementById("loginBox").classList.remove("hidden");
+}
+
+function showRegister(){
+  document.getElementById("loginBox").classList.add("hidden");
+  document.getElementById("registerBox").classList.remove("hidden");
+}
+
+function login(){
+  document.getElementById("accountMessage").textContent="✅ Sesión iniciada";
+}
+
+function checkout(){
+  if(!cart.length){
+    alert("Tu bolsa está vacía 😭");
+    return;
+  }
+  alert("✅ Pedido realizado correctamente");
+  cart=[];
+  document.getElementById("count").textContent="0";
+  showBag();
+}
+
+ function showAccount(){
+  document.getElementById("home").classList.add("hidden");
+  document.getElementById("bagPanel").classList.add("hidden");
+  document.getElementById("orders").classList.add("hidden");
+  document.getElementById("account").classList.remove("hidden");
+  showRegister();
+}
+
+function showProfile(){
+  showAccount();
+}
+
+function showMenu(){
+  document.getElementById("home").classList.remove("hidden");
+  document.getElementById("account").classList.add("hidden");
+  document.getElementById("bagPanel").classList.add("hidden");
+  document.getElementById("orders").classList.add("hidden");
+}
+function renderCategories(){
+  const cats=[...new Set(products.map(p=>p.category))];
+  document.getElementById("categories").innerHTML=
+    `<button onclick="filterCategory('Todas')">🏠 Todas</button>`+
+    cats.map(c=>`<button onclick="filterCategory('${c}')">${c}</button>`).join("");
+}
+
+function filterCategory(cat){
+  const box=document.getElementById("products");
+
+  const list=cat==="Todas"
+    ?products
+    :products.filter(p=>p.category===cat);
+
+  box.innerHTML=list.map(p=>`
+    <div class="card">
+      <div class="pic">${p.emoji}</div>
+      <b>${p.name}</b>
+      <div class="small">${p.category} · ${p.unit}</div>
+      <div class="price">S/ ${p.price.toFixed(2)}</div>
+      <button class="buy" onclick="addToCart(products.indexOf(products.find(x=>x.name==='${p.name}')))">
+        🛒 Agregar
+      </button>
+    </div>
+  `).join("");
+}
+
+renderCategories();
+renderProducts();
+</script>
+</body>
+</html>
